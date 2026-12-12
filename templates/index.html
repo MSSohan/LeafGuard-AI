@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Disease AI Dashboard</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;background:#f2f7f3;color:#173321;margin:0;padding:24px}
+main{max-width:850px;margin:auto}.panel{background:white;border-radius:18px;padding:22px;box-shadow:0 3px 16px #163b1a14;margin:16px 0}
+h1{margin-bottom:5px}.muted{color:#60766a}.result{font-size:1.6rem;font-weight:700}.healthy{color:#16833a}.disease{color:#c23b33}.unknown{color:#9a6a11}
+img{max-width:100%;border-radius:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.btn{background:#176b37;color:white;border:0;padding:12px 18px;border-radius:10px;font-size:1rem;cursor:pointer}
+@media(max-width:600px){.grid{grid-template-columns:1fr}body{padding:12px}}
+</style></head><body><main>
+<h1>🌿 Plant Leaf Disease Detection</h1><p class="muted">ESP32-CAM capture results · AI classification</p>
+<div class="panel"><h2>Latest result</h2><div id="status" class="result unknown">Waiting for leaf image…</div>
+<div class="grid"><div><p><b>Plant:</b> <span id="plant">—</span></p><p><b>Disease:</b> <span id="disease">—</span></p></div>
+<div><p><b>Confidence:</b> <span id="confidence">—</span></p><p><b>Time:</b> <span id="time">—</span></p></div></div>
+<div id="imageBox"></div><p id="message" class="muted"></p><button class="btn" onclick="refreshResult()">Refresh result</button></div>
+<div class="panel"><h2>How to use</h2><ol><li>Run the AI server on your laptop.</li><li>Connect ESP32-CAM and laptop to the same Wi-Fi.</li><li>Press the physical capture button on the ESP32-CAM.</li><li>Refresh this page to view the latest prediction.</li></ol></div>
+</main><script>
+async function refreshResult(){try{const r=await fetch('/latest');const d=await r.json();let s=document.getElementById('status');s.textContent=d.disease||d.message||'No result';s.className='result '+(d.status||'unknown');document.getElementById('plant').textContent=d.plant||'—';document.getElementById('disease').textContent=d.disease||'—';document.getElementById('confidence').textContent=(d.confidence!==undefined?d.confidence+'%':'—');document.getElementById('time').textContent=d.time||'—';document.getElementById('message').textContent=d.message||d.error||'';document.getElementById('imageBox').innerHTML=d.image?'<h3>Captured image</h3><img src="'+d.image+'?t='+Date.now()+'">':'';}catch(e){document.getElementById('message').textContent='Server not reachable. Is app.py running?';}}
+refreshResult();setInterval(refreshResult,5000);
+</script></body></html>
