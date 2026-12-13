@@ -6,7 +6,7 @@
 #define WIFI_SSID      "YOUR_WIFI_NAME"       // 2.4 GHz network (ESP32 does not support 5 GHz)
 #define WIFI_PASSWORD  "YOUR_WIFI_PASSWORD"
 
-#define SERVER_IP      "192.168.68.113"         // <-- IP shown in the server terminal
+#define SERVER_IP      "192.168.68.139"         // <-- IP shown in the server terminal
 #define SERVER_PORT    5000
 
 // Camera sensor: your boards used GC2145 (RGB565 -> JPEG in software).
@@ -17,7 +17,11 @@
 #define AUTO_CAPTURE_INTERVAL_SEC  0
 
 // Image quality sent to the AI (1-100 for software JPEG). Higher = bigger upload.
-#define JPEG_SEND_QUALITY  85
+#define LIVE_JPEG_QUALITY  40
+#define LIVE_FRAMESIZE     FRAMESIZE_QVGA   // live view size (320x240, fast)
+#define CAPTURE_FRAMESIZE  FRAMESIZE_VGA    // size of the photo sent to the AI (640x480)
+// Live view on the dashboard (frames go camera -> browser only). Lower number = faster but blurrier.
+#define LIVE_JPEG_QUALITY  50
 // Frames thrown away before the real shot so exposure / white balance settle
 #define WARMUP_FRAMES      2
 

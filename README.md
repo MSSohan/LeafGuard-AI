@@ -1,5 +1,5 @@
 # LeafGuard AI
-**ESP32-CAM + AI leaf disease detector.** Press a button (or click *Capture now* on the dashboard) -> the ESP32-CAM
+**ESP32-CAM + AI leaf disease detector.** Press a button (or click *Capture & analyse* on the dashboard) -> the ESP32-CAM
 photographs the leaf -> your PC runs a MobileNetV2 model -> result appears in seconds on the dashboard, in the terminal,
 in the Serial Monitor and on the green / red LEDs.
 
@@ -68,7 +68,8 @@ Photos from your ESP32-CAM are saved in `captures/` - sort some into `data/raw/<
      (If the page just says the hotspot closed, that is normal - the camera switched channel. Reconnect your phone to your Wi-Fi.)
 4. Settings are saved in the ESP32 and used on every start. If the saved Wi-Fi is down, the hotspot appears again and the camera keeps retrying
    the saved Wi-Fi every 30 s while nobody is using the hotspot.
-5. **Change Wi-Fi or computer IP later:** hold the button for 3 seconds while powering on / pressing RESET (both LEDs blink 3x = erased), then repeat step 3.
+5. **Change only the computer IP:** edit `SERVER_IP` in `config.h` and upload again - an edited value always wins over the one saved earlier.
+   **Change Wi-Fi or computer IP without code:** hold the button for 3 seconds while powering on / pressing RESET (both LEDs blink 3x = erased), then repeat step 3.
 6. Serial Monitor @ 115200 shows the hotspot name, the camera IP, `Server reachable: YES/NO` and every AI result.
 
 Optional: set `AP_PASSWORD` in `config.h` (8+ characters) to protect the setup hotspot. The Wi-Fi password is stored in the ESP32's flash in plain text, as with most hobby firmware.
@@ -77,7 +78,11 @@ Your camera is a **GC2145** (RGB565 -> JPEG in software); that is the default in
 (`CAMERA_SENSOR_RGB565 1`). Set it to `0` for a normal OV2640 board.
 
 ## 5. Use it
-* Press the button on GPIO13, **or** open the dashboard and click **Capture now**, **or** set `AUTO_CAPTURE_INTERVAL_SEC` in `config.h`.
+* **Live view:** the dashboard shows the camera live (about 2-5 frames per second - the GC2145 sensor needs software JPEG conversion).
+  Frames go **directly from the camera to your browser**; nothing is sent to or saved on the server.
+  The browser must be on the same Wi-Fi as the camera. Use *Pause live* if the Wi-Fi is busy.
+* **Capture & analyse** (dashboard button) or the physical button: the camera takes one full-quality photo, the server saves it in `captures/` and runs the AI. Live view pauses during this and resumes when the result appears.
+* Scan with the button on GPIO13, **or** the dashboard's **Capture & analyse**, **or** set `AUTO_CAPTURE_INTERVAL_SEC` in `config.h`.
 * LEDs: **green** = healthy, **red** = disease, **both blink** = uncertain / error.
 * Dashboard: `http://127.0.0.1:5000` (phone on same Wi-Fi: `http://<computer ip>:5000`). Shows photo, plant, disease, confidence,
   top-3 guesses, care tips and history. *Test with a photo* lets you try the model without the camera.
@@ -129,4 +134,4 @@ python leafguard.py prepare    # then: python leafguard.py train   (or: python l
 | Camera init failed / resets | Use stable 5V 2A, reseat ribbon, unplug red LED (GPIO15) |
 | `EV-EOF-OVF` errors | In `LeafGuardCam.ino` change `FRAMESIZE_VGA` to `FRAMESIZE_CIF` |
 | Dashboard says *Camera not connected* | ESP32 has not reached the server yet (check Serial Monitor) |
-| *Capture now* fails | PC cannot reach the ESP32 IP on port 80 - same network / no client isolation |
+| *Capture & analyse* fails | PC cannot reach the ESP32 IP on port 80 - same network / no client isolation |

@@ -37,6 +37,7 @@
 #define PCLK_GPIO_NUM     22
 
 volatile bool captureRequested = false;
+unsigned long ledOffAt = 0;              // result LED switches off by itself (non-blocking)
 bool buttonWasPressed = false;
 unsigned long lastCaptureMs = 0, lastHeartbeatMs = 0, lastAutoMs = 0, lastWifiCheckMs = 0;
 const unsigned long DEBOUNCE_MS = 250;
@@ -97,6 +98,13 @@ bool initCamera() {
   return true;
 }
 
+void setFrameSize(framesize_t fs) {
+  sensor_t* s = esp_camera_sensor_get();
+  if (!s) return;
+  s->set_framesize(s, fs);
+  for (int i = 0; i < 2; i++) { camera_fb_t* t = esp_camera_fb_get(); if (t) esp_camera_fb_return(t); }
+}
+
 // Take a photo and return it as a malloc'd JPEG buffer (caller must free()).
 bool captureJpeg(uint8_t** out, size_t* len) {
   for (int i = 0; i < WARMUP_FRAMES; i++) {
@@ -121,10 +129,10 @@ void showResult(int code, String body) {
   body.replace(" ", "");
   if (code == 200 && body.indexOf("\"status\":\"healthy\"") >= 0) {
     Serial.println(">>> HEALTHY leaf");
-    digitalWrite(LED_GREEN, HIGH); delay(3000); ledsOff();
+    digitalWrite(LED_GREEN, HIGH); ledOffAt = millis() + 3000;
   } else if (code == 200 && body.indexOf("\"status\":\"disease\"") >= 0) {
     Serial.println(">>> DISEASE detected");
-    digitalWrite(LED_RED, HIGH); delay(3000); ledsOff();
+    digitalWrite(LED_RED, HIGH); ledOffAt = millis() + 3000;
   } else {
     Serial.println(">>> Uncertain / error - retake the photo");
     blinkBoth(3);
@@ -135,7 +143,10 @@ void captureAndSend() {
   Serial.println("\nCapturing leaf image...");
   ledsOff();
   uint8_t* jpg = NULL; size_t jlen = 0;
-  if (!captureJpeg(&jpg, &jlen)) { Serial.println("Capture / JPEG conversion failed"); flashError(); return; }
+  setFrameSize(CAPTURE_FRAMESIZE);   
+  bool got = captureJpeg(&jpg, &jlen);   
+  setFrameSize(LIVE_FRAMESIZE);   
+  if (!got) { Serial.println("Capture / JPEG conversion failed"); flashError(); return; }
   Serial.printf("JPEG size: %u bytes\n", (unsigned)jlen);
 
   if (!connectWiFi(10000)) { Serial.println("Wi-Fi not connected"); free(jpg); flashError(); return; }
@@ -168,6 +179,27 @@ void heartbeat() {          // tells the dashboard the camera is online
   http.end();
 }
 
+// ---- Live view: one JPEG frame per request, straight to the browser. Nothing is sent to or stored on the server. ----
+void handleLive() {
+  camera_fb_t* fb = esp_camera_fb_get();
+  if (!fb) { web.send(503, "text/plain", "camera busy"); return; }
+  uint8_t* jpg = NULL; size_t len = 0;
+  bool own = false;                                   // true = jpg was malloc'd by frame2jpg and must be freed
+  if (fb->format == PIXFORMAT_JPEG) { jpg = fb->buf; len = fb->len; }
+  else {
+    own = frame2jpg(fb, LIVE_JPEG_QUALITY, &jpg, &len);
+    esp_camera_fb_return(fb); fb = NULL;
+    if (!own || !jpg || len == 0) { web.send(500, "text/plain", "jpeg failed"); return; }
+  }
+  web.sendHeader("Cache-Control", "no-store");
+  web.sendHeader("Access-Control-Allow-Origin", "*");
+  web.setContentLength(len);
+  web.send(200, "image/jpeg", "");
+  web.sendContent((const char*)jpg, len);
+  if (own) free(jpg);
+  if (fb) esp_camera_fb_return(fb);
+}
+
 void setup() {
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);      // remove this line if you prefer brownout resets
   Serial.begin(115200);
@@ -190,13 +222,16 @@ void setup() {
     runPortal();                                      // never returns
   }
   Serial.print("Connected to \"" + g_ssid + "\". ESP32 IP: "); Serial.println(WiFi.localIP());
+  WiFi.setSleep(false);                              // no Wi-Fi power saving -> smoother live view
 
   if (!initCamera()) {
+     setFrameSize(LIVE_FRAMESIZE);
     Serial.println("Camera failed. Check the ribbon cable and power (5V 2A).");
     while (true) { digitalWrite(LED_RED, !digitalRead(LED_RED)); delay(300); }
   }
 
-  web.on("/", []() { web.send(200, "text/plain", "LeafGuard camera node. GET /capture to take a scan."); });
+  web.on("/", []() { web.send(200, "text/plain", "LeafGuard camera node. /live.jpg = live frame, /capture = take a scan."); });
+  web.on("/live.jpg", handleLive);
   web.on("/capture", []() { captureRequested = true; web.send(200, "text/plain", "capturing"); });
   web.begin();
 
@@ -235,6 +270,7 @@ void loop() {
   if (!pressed) buttonWasPressed = false;
 
   // dashboard trigger
+  if (ledOffAt && millis() > ledOffAt) { ledsOff(); ledOffAt = 0; }
   if (captureRequested) { captureRequested = false; captureAndSend(); }
 
 #if AUTO_CAPTURE_INTERVAL_SEC > 0
