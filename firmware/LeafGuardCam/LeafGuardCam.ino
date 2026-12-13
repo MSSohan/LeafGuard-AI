@@ -5,7 +5,8 @@
   - Serial Monitor (115200) shows the ESP32 IP, server reachability and the full AI result.
 
   Arduino IDE:  Board "AI Thinker ESP32-CAM", Partition "Huge APP" (optional), PSRAM Enabled.
-  Edit config.h first (Wi-Fi + SERVER_IP).
+  First start: the camera opens a "LeafGuard-Setup-XXXX" hotspot - connect with your phone and enter Wi-Fi + computer IP
+  on the page that appears (or pre-fill config.h). Hold the button 3 s at power-up to erase saved Wi-Fi.
 */
 #include "config.h"
 #include "esp_camera.h"
@@ -15,6 +16,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WebServer.h>
+#include "portal.h"        // Wi-Fi setup hotspot + saved settings (defines `web`, g_ssid, g_pass, g_sip, g_sport)
 
 // ---- AI Thinker ESP32-CAM pin map ----
 #define PWDN_GPIO_NUM     32
@@ -34,13 +36,12 @@
 #define HREF_GPIO_NUM     23
 #define PCLK_GPIO_NUM     22
 
-WebServer web(80);                       // lets the dashboard trigger a capture
 volatile bool captureRequested = false;
 bool buttonWasPressed = false;
 unsigned long lastCaptureMs = 0, lastHeartbeatMs = 0, lastAutoMs = 0, lastWifiCheckMs = 0;
 const unsigned long DEBOUNCE_MS = 250;
 
-String serverBase() { return String("http://") + SERVER_IP + ":" + String(SERVER_PORT); }
+String serverBase() { return String("http://") + g_sip + ":" + String(g_sport); }
 
 void ledsOff() { digitalWrite(LED_GREEN, LOW); digitalWrite(LED_RED, LOW); }
 void blinkBoth(int n) { for (int i = 0; i < n; i++) { digitalWrite(LED_GREEN, HIGH); digitalWrite(LED_RED, HIGH); delay(200); ledsOff(); delay(200); } }
@@ -48,8 +49,9 @@ void flashError()     { digitalWrite(LED_RED, HIGH); delay(800); ledsOff(); }
 
 bool connectWiFi(unsigned long timeoutMs) {
   if (WiFi.status() == WL_CONNECTED) return true;
+  if (g_ssid.length() == 0) return false;
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(g_ssid.c_str(), g_pass.c_str());
   Serial.print("Connecting to Wi-Fi");
   unsigned long t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < timeoutMs) { delay(500); Serial.print("."); }
@@ -150,7 +152,7 @@ void captureAndSend() {
   free(jpg);
   Serial.printf("Server HTTP code: %d\n", code);
   Serial.println(body);
-  if (code <= 0) Serial.println("Cannot reach server. Check SERVER_IP in config.h, same Wi-Fi, and PC firewall (allow port 5000).");
+  if (code <= 0) Serial.println("Cannot reach server. Check the computer IP (hold the button 3 s at power-up to redo Wi-Fi setup), same Wi-Fi, and PC firewall (allow port 5000).");
   showResult(code, body);
   lastCaptureMs = millis();
 }
@@ -175,14 +177,23 @@ void setup() {
   delay(1000);
   Serial.println("\n=== LeafGuard AI camera node ===");
 
+  // ---- Wi-Fi: saved settings -> connect; otherwise open the setup hotspot ----
+  loadCreds();
+  if (digitalRead(BUTTON_PIN) == LOW) {              // hold button 3 s at power-up = forget Wi-Fi
+    Serial.println("Button held - keep holding 3 s to erase saved Wi-Fi...");
+    unsigned long t = millis();
+    while (digitalRead(BUTTON_PIN) == LOW && millis() - t < 3000) delay(20);
+    if (digitalRead(BUTTON_PIN) == LOW) { clearCreds(); blinkBoth(3); Serial.println("Saved Wi-Fi erased."); }
+  }
+  if (!connectWiFi(WIFI_CONNECT_TIMEOUT_MS)) {
+    Serial.println(g_ssid.length() ? "Could not join saved Wi-Fi." : "No Wi-Fi saved yet.");
+    runPortal();                                      // never returns
+  }
+  Serial.print("Connected to \"" + g_ssid + "\". ESP32 IP: "); Serial.println(WiFi.localIP());
+
   if (!initCamera()) {
     Serial.println("Camera failed. Check the ribbon cable and power (5V 2A).");
     while (true) { digitalWrite(LED_RED, !digitalRead(LED_RED)); delay(300); }
-  }
-  if (connectWiFi(25000)) {
-    Serial.print("Connected. ESP32 IP: "); Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("Wi-Fi failed. Check WIFI_SSID / WIFI_PASSWORD (2.4 GHz only). Will keep retrying.");
   }
 
   web.on("/", []() { web.send(200, "text/plain", "LeafGuard camera node. GET /capture to take a scan."); });
@@ -197,7 +208,7 @@ void setup() {
     http.setTimeout(3000);
     int code = http.GET();
     http.end();
-    Serial.println(code == 200 ? "Server reachable: YES" : "Server reachable: NO - fix SERVER_IP in config.h / firewall");
+    Serial.println(code == 200 ? "Server reachable: YES" : "Server reachable: NO - wrong computer IP (hold button 3 s at power-up to redo setup) or firewall");
     heartbeat();
   }
   Serial.println("Ready. Press the button to scan a leaf.");
@@ -210,7 +221,7 @@ void loop() {
   // keep Wi-Fi alive
   if (millis() - lastWifiCheckMs > 10000) {
     lastWifiCheckMs = millis();
-    if (WiFi.status() != WL_CONNECTED) { Serial.println("Wi-Fi lost, reconnecting..."); WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); }
+    if (WiFi.status() != WL_CONNECTED) { Serial.println("Wi-Fi lost, reconnecting..."); WiFi.disconnect(); WiFi.begin(g_ssid.c_str(), g_pass.c_str()); }
   }
   // heartbeat every 30 s
   if (millis() - lastHeartbeatMs > 30000) { lastHeartbeatMs = millis(); heartbeat(); }

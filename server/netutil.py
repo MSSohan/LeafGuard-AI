@@ -58,7 +58,8 @@ def print_banner(port, primary, others, wrote_config=None):
     if primary:
         print("   >>> COMPUTER IP  :  %s   <<<" % primary)
         print()
-        print("   Put this in  firmware/LeafGuardCam/config.h  then flash ESP32-CAM:")
+        print("   Type this IP on the camera's Wi-Fi setup page, or put it in")
+        print("   firmware/LeafGuardCam/config.h before flashing the ESP32-CAM:")
         print()
         print('       #define SERVER_IP   "%s"' % primary)
         print("       #define SERVER_PORT %d" % port)

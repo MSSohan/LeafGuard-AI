@@ -6,7 +6,7 @@
 #define WIFI_SSID      "YOUR_WIFI_NAME"       // 2.4 GHz network (ESP32 does not support 5 GHz)
 #define WIFI_PASSWORD  "YOUR_WIFI_PASSWORD"
 
-#define SERVER_IP      "192.168.1.20"         // <-- IP shown in the server terminal
+#define SERVER_IP      "192.168.68.113"         // <-- IP shown in the server terminal
 #define SERVER_PORT    5000
 
 // Camera sensor: your boards used GC2145 (RGB565 -> JPEG in software).
@@ -25,3 +25,12 @@
 #define BUTTON_PIN  13      // push button: GPIO13 -> GND
 #define LED_GREEN   14      // healthy
 #define LED_RED     15      // disease  (GPIO15 is a boot-strap pin: if boot fails, unplug this LED)
+
+// ---- Wi-Fi setup hotspot (captive portal) ----
+// If the camera cannot join a saved Wi-Fi it creates its own hotspot "LeafGuard-Setup-XXXX".
+// Connect your phone to it, a setup page opens (or browse to http://192.168.4.1), pick your Wi-Fi, type the password.
+// Leave WIFI_SSID above as "YOUR_WIFI_NAME" to always use this setup page instead of hard-coding Wi-Fi.
+#define AP_NAME_PREFIX   "LeafGuard-Setup"
+#define AP_PASSWORD      ""        // "" = open hotspot (easiest). Or set 8+ characters to protect it.
+#define WIFI_CONNECT_TIMEOUT_MS  20000
+// To erase saved Wi-Fi: hold the button while powering on / pressing RESET for 3 seconds.

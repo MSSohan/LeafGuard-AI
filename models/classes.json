@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "input_size": [
+    224,
+    224
+  ],
+  "trained_at": "2026-12-13 02:30:51",
+  "preprocessing": "built-in Rescaling to [-1,1]; feed raw 0-255 RGB",
+  "test_accuracy": 0.9267505646982898,
+  "test_images": 3099,
+  "classes": [
+    {
+      "class_id": 0,
+      "class_name": "Pepper__bell___Bacterial_spot",
+      "plant": "Pepper bell",
+      "disease": "Bacterial spot",
+      "healthy": false
+    },
+    {
+      "class_id": 1,
+      "class_name": "Pepper__bell___healthy",
+      "plant": "Pepper bell",
+      "disease": "Healthy",
+      "healthy": true
+    },
+    {
+      "class_id": 2,
+      "class_name": "Potato___Early_blight",
+      "plant": "Potato",
+      "disease": "Early blight",
+      "healthy": false
+    },
+    {
+      "class_id": 3,
+      "class_name": "Potato___Late_blight",
+      "plant": "Potato",
+      "disease": "Late blight",
+      "healthy": false
+    },
+    {
+      "class_id": 4,
+      "class_name": "Potato___healthy",
+      "plant": "Potato",
+      "disease": "Healthy",
+      "healthy": true
+    },
+    {
+      "class_id": 5,
+      "class_name": "Tomato_Bacterial_spot",
+      "plant": "Tomato",
+      "disease": "Bacterial spot",
+      "healthy": false
+    },
+    {
+      "class_id": 6,
+      "class_name": "Tomato_Early_blight",
+      "plant": "Tomato",
+      "disease": "Early blight",
+      "healthy": false
+    },
+    {
+      "class_id": 7,
+      "class_name": "Tomato_Late_blight",
+      "plant": "Tomato",
+      "disease": "Late blight",
+      "healthy": false
+    },
+    {
+      "class_id": 8,
+      "class_name": "Tomato_Leaf_Mold",
+      "plant": "Tomato",
+      "disease": "Leaf Mold",
+      "healthy": false
+    },
+    {
+      "class_id": 9,
+      "class_name": "Tomato_Septoria_leaf_spot",
+      "plant": "Tomato",
+      "disease": "Septoria leaf spot",
+      "healthy": false
+    },
+    {
+      "class_id": 10,
+      "class_name": "Tomato_Spider_mites_Two_spotted_spider_mite",
+      "plant": "Tomato",
+      "disease": "Spider mites Two spotted spider mite",
+      "healthy": false
+    },
+    {
+      "class_id": 11,
+      "class_name": "Tomato__Target_Spot",
+      "plant": "Tomato",
+      "disease": "Target Spot",
+      "healthy": false
+    },
+    {
+      "class_id": 12,
+      "class_name": "Tomato__Tomato_YellowLeaf__Curl_Virus",
+      "plant": "Tomato",
+      "disease": "Tomato YellowLeaf Curl Virus",
+      "healthy": false
+    },
+    {
+      "class_id": 13,
+      "class_name": "Tomato__Tomato_mosaic_virus",
+      "plant": "Tomato",
+      "disease": "Tomato mosaic virus",
+      "healthy": false
+    },
+    {
+      "class_id": 14,
+      "class_name": "Tomato_healthy",
+      "plant": "Tomato",
+      "disease": "Healthy",
+      "healthy": true
+    }
+  ]
+}
