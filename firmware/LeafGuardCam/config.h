@@ -16,13 +16,15 @@
 // Automatic scan every N seconds (0 = off, use button / dashboard only)
 #define AUTO_CAPTURE_INTERVAL_SEC  0
 
-// Image quality sent to the AI (1-100 for software JPEG). Higher = bigger upload.
+// Image quality sent to the AI (1-100). Higher = bigger upload.
+#define JPEG_SEND_QUALITY  85
+
+// Live view on the dashboard (frames go camera -> browser only)
 #define LIVE_JPEG_QUALITY  40
-#define LIVE_FRAMESIZE     FRAMESIZE_QVGA   // live view size (320x240, fast)
-#define CAPTURE_FRAMESIZE  FRAMESIZE_VGA    // size of the photo sent to the AI (640x480)
-// Live view on the dashboard (frames go camera -> browser only). Lower number = faster but blurrier.
-#define LIVE_JPEG_QUALITY  50
-// Frames thrown away before the real shot so exposure / white balance settle
+#define LIVE_FRAMESIZE     FRAMESIZE_QVGA   // 320x240, fast
+#define CAPTURE_FRAMESIZE  FRAMESIZE_VGA    // 640x480 photo for the AI
+
+// Frames thrown away before the real shot
 #define WARMUP_FRAMES      2
 
 // Pins (GPIO13/14/15 are the microSD pins - do not use an SD card with this build)
